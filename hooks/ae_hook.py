@@ -150,6 +150,14 @@ SKILL_HINTS = [
     ("agent-production", r"\bcosts?\b|cheaper|expensive|latency|\bslow\b|timeouts?|retr(y|ies)|"
                          r"rollout|deploy|model (switch|upgrade|migration)|switch .*model|"
                          r"loses? (all )?progress"),
+    # Before context: memory that outlives a session is agent-memory; in-run is context.
+    ("agent-memory", r"long[- ]term memory|persistent memory|memor(y|ies) (across|between|"
+                     r"store|layer|system|poisoning|bank)|across (sessions|conversations|"
+                     r"chats)|cross[- ]session|next (session|conversation|time)|"
+                     r"remember(s|ing)? (the |our |a |each )?(users?|customers?|preferences|"
+                     r"past|previous|earlier|what (they|the user|i))|personali[sz]|"
+                     r"\b(mem0|zep|letta|memgpt|graphiti|langmem|cognee)\b|"
+                     r"(agentcore|vertex) memory"),
     ("agent-context", r"\bmemory\b|forget|context window|compaction"),
     ("agent-rag", r"\brag\b|retriev|embedding|vector|chunk|knowledge base|our docs|"
                   r"documents|polic(y|ies)"),

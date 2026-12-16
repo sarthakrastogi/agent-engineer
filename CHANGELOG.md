@@ -2,6 +2,23 @@
 
 ## 0.4.0 — unreleased
 
+- New `agent-memory` skill for memory that outlives a session: beat a full-history
+  baseline first, what to store, hot-path vs background writes, scoping enforced in code,
+  supersession instead of overwrite, forgetting and erasure, read-path injection vs
+  memory tools, poisoning defences, multi-session evals. References: design, systems,
+  evaluating memory, risks. Long-term memory moves out of `agent-context`, which now
+  points to it.
+  - `scripts/mem_eval.py`: multi-session memory evals over nine abilities (incl.
+    deletion, isolation, poisoning) in memory, no-memory and full-history modes; code
+    checks plus an optional judge; rows follow the `ae_opt.py` eval contract.
+  - `scripts/mem_audit.py`: lints a memory dump for missing scope or provenance,
+    secrets and card numbers, instruction-like text, conflicting values, duplicates,
+    stale and expired records, runaway growth.
+  - `assets/memory_store.py`: a stdlib reference store (host-bound scope, provenance,
+    bi-temporal supersession, approval for untrusted procedural memory, read-time
+    verification, export and hard delete, scope-free tool definitions);
+    `assets/memory_adapter.py` connects an agent to `mem_eval`.
+  - Hook: memory-across-sessions phrasing hints `agent-memory` before `agent-context`.
 - New `agent-optimisation` skill for automated improvement loops: preconditions before
   optimising (validated graders, reasons not just scores, train/dev/sealed-test/regression
   splits, baseline, budget), choosing the lever and optimiser (GEPA, MIPROv2, MLflow

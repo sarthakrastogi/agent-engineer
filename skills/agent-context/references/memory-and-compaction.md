@@ -77,24 +77,8 @@ Mark anything unverified as UNVERIFIED.
 
 ## Long-term memory
 
-Add only for a real user need (preferences, prior decisions, learned procedures). Every
-store is also a persistence channel for bad data.
-
-| Type | Holds | Retrieval |
-|---|---|---|
-| Semantic | Facts about user, account, domain | Key lookup or embedding search, scope-filtered |
-| Episodic | Past interactions, worked examples | Similarity to current task, used as few-shot |
-| Procedural | Learned instructions or rules | Loaded into system prompt or a skill file; changed under review |
-
-- **Explicit read/write tools** (`memory_view`, `memory_write`, or a file directory) so
-  writes show in traces. No silent background extraction.
-- **Scope every record** by tenant, user and agent, enforced in code.
-- **Provenance and time on each record:** source turn/trace ID, author (user, agent, tool),
-  date. Prefer recent; expire stale.
-- **Memory is untrusted input.** Text from web pages, emails or documents can carry
-  persistent injections. Require approval before untrusted content becomes procedural
-  memory (`agent-guardrails`).
-- **Users can see and delete** their memories; same PII retention as traces
-  (`agent-observability`).
-- **Eval cases:** a fact needed from an earlier session, a stale fact that must be ignored,
-  no leakage across users.
+Memory that outlives the session (user facts, preferences, past episodes, learned
+procedures) is its own design problem: write path, read path, scoping, time, deletion,
+poisoning and evals. See the `agent-memory` skill. In-window, the rule here is only: what
+memory injects counts against the context budget and is untrusted input like any
+retrieved text.

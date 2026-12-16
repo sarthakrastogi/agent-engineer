@@ -25,7 +25,7 @@
 
 - agent-engineer is a free and fully open-source plugin. It works on Claude Code, Codex CLI, Cursor, OpenCode and Gemini CLI.
 
-- It contains 14 skills, 5 subagents and 6 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, RAG, evals, tracing, guardrails, production, automated optimisation), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
+- It contains 15 skills, 5 subagents and 6 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, memory, RAG, evals, tracing, guardrails, production, automated optimisation), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
 
 - In a blinded A/B test on 6 agent tasks, Claude Code (Opus 5.5) met 53% of requirements with the plugin vs 34% without.
 
@@ -70,6 +70,7 @@ There are no special commands. Say what you'd normally say, and the router skill
 | "Add a tool that issues refunds" | `agent-guardrails` + `agent-tools` | Amount caps, ownership checks, idempotency, injection-aware design, guard tests |
 | "Make the prompt friendlier. Is it better?" | `agent-prompting` + `agent-evals` | Make the change, then run the eval or say plainly it's unevaluated |
 | "Run GEPA on it overnight until accuracy hits 90%" | `agent-optimisation` | Check the eval is fit to optimise against, isolate the optimiser from graders and test data, gate every candidate, audit the winning diff |
+| "Make it remember customers between chats" | `agent-memory` | Check memory is needed (a full-history baseline), scope by user in code, supersede instead of overwrite, a deletion path, multi-session evals incl. leakage and poisoning |
 | "Switch to a cheaper model" | `agent-production` | Model as config, an eval comparison as the gate, a cost estimate |
 | "Add tracing" | `agent-observability` | OTel GenAI spans per LLM and tool call, token usage, correlation IDs, PII handling |
 | "Build an agent that answers from these docs" | `agent-design` + `agent-rag` | Simplest shape that fits, citations, abstention, an eval set |
@@ -82,7 +83,7 @@ To call a skill directly: `/agent-engineer:agent-evals` in Claude Code, `$agent-
 
 ## What's inside
 
-### 14 skills
+### 15 skills
 
 | Skill | Use it for |
 |---|---|
@@ -90,7 +91,8 @@ To call a skill directly: `/agent-engineer:agent-evals` in Claude Code, `$agent-
 | `agent-design` | Success criteria, the simplest shape (single call → workflow → agent → multi-agent), framework and model choice |
 | `agent-tools` | Tool, function-calling and MCP server design |
 | `agent-prompting` | System prompts, examples, structured output, model quirks |
-| `agent-context` | Long runs: memory, compaction, caching, context rot |
+| `agent-context` | Long runs: compaction, scratchpads, caching, context rot |
+| `agent-memory` | Memory across sessions and users: whether you need it, what to store, write and read paths, scoping, time and supersession, deletion, poisoning. With `mem_eval.py` (multi-session evals vs no-memory and full-history baselines), `mem_audit.py` (lint a memory dump) and a reference store |
 | `agent-rag` | Whether you need retrieval at all; parsing, chunking, hybrid search, reranking, retrieval evals |
 | `agent-evals` | Error analysis, datasets, validated LLM judges, trajectory evals, CI gates |
 | `agent-observability` | OTel/OpenInference tracing, metrics, feedback, PII |
@@ -134,7 +136,7 @@ Isolated workers for jobs that would flood your main context. Each preloads the 
    roles collide, handoffs lose work     GRAPH   ──► agent-design
    runs forever / stops early            LOOP    ──► agent-design, agent-production
    unsafe actions, lost state            HARNESS ──► agent-tools, agent-guardrails
-   didn't see the right facts            CONTEXT ──► agent-context, agent-rag
+   didn't see the right facts            CONTEXT ──► agent-context, agent-rag, agent-memory
    right facts, wrong output             PROMPT  ──► agent-prompting
 
         add a layer only when evidence shows the simpler one fails
