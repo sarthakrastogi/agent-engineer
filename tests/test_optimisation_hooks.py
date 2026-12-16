@@ -84,3 +84,25 @@ class OptimisationHint(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AeOptCountsAsEval(unittest.TestCase):
+    def test_ae_opt_eval_subcommands(self):
+        for cmd in ("python3 ~/.claude/skills/agent-optimisation/scripts/ae_opt.py try",
+                    "cd ../wt && python3 /x/ae_opt.py baseline --k 3",
+                    "python3 ae_opt.py final --worktree ../wt"):
+            with self.subTest(cmd=cmd):
+                self.assertTrue(ae_hook.is_eval_command(cmd))
+        for cmd in ("python3 ae_opt.py status", "python3 ae_opt.py audit", "cat ae_opt.py"):
+            with self.subTest(cmd=cmd):
+                self.assertFalse(ae_hook.is_eval_command(cmd))
+
+    def test_session_start_flags_optimiser_worktree(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "requirements.txt").write_text("anthropic\n")
+            (root / ".ae-opt").mkdir()
+            (root / ".ae-opt" / "state.json").write_text("{}")
+            out = run("session-start", {"cwd": str(root)})
+            self.assertIn("ae_opt optimisation worktree",
+                          out["hookSpecificOutput"]["additionalContext"])
