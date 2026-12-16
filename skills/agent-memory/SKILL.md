@@ -24,8 +24,9 @@ path, and the biggest one is building memory the agent didn't need.
 1. **Name the need:** a fact from an earlier session, a preference, an outcome, a learned
    procedure. No cross-session need → session history only; stop.
 2. **Run the full-history baseline:** paste the relevant earlier sessions in front of the
-   question (`mem_eval.py --modes memory,none,full`). On the common benchmarks full context
-   matches or beats memory systems on accuracy; memory mostly buys cost and latency.
+   question (`mem_eval.py --modes memory,none,full`). On short histories full context
+   matches or beats memory systems on accuracy and memory mostly buys cost and latency;
+   on long ones memory can win outright. Measure at your real history sizes.
 3. **Climb only on evidence:** session history → summary or progress file → memory files
    with a small always-loaded index → extracted store with scoped retrieval → temporal
    graph. Hard requirements (histories far over the window, update/delete on request,

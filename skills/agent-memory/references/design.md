@@ -85,9 +85,9 @@ session events expire fast; procedural memory changes only by review.
 | Search tool the agent calls | Large, relevant only sometimes | MemGPT archival search, ADK LoadMemoryTool |
 | Auto-search every turn | Large, often relevant | ADK PreloadMemoryTool, Mem0 search before the call |
 
-- **Retrieval misses on wording** are the commonest read failure ("where do they live?"
+- **Retrieval misses on wording** are a common read failure ("where do they live?"
   vs "moved to Auckland"). Small stores: skip retrieval. Large: hybrid (BM25 + dense +
-  entity) beats any single signal; BM25 often beats embeddings on memory recall.
+  entity) beats any single signal; BM25 can beat embeddings on memory recall (MemoryAgentBench).
 - **Expand keys and queries:** index extracted facts alongside raw sessions; add the
   date range to temporal queries.
 - **Verify at read time** when a memory cites a source that can change (code, a record):
