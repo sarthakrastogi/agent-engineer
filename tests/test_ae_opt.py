@@ -105,7 +105,24 @@ class AeOptEndToEnd(unittest.TestCase):
 
         p = opt(wt, "baseline")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(json.loads(p.stdout[:p.stdout.rindex("}") + 1])["dev_mean"], 0.0)
+        first, end = json.JSONDecoder().raw_decode(p.stdout)
+        self.assertEqual(first["dev_mean"], 0.0)
+        self.assertIn("can reliably detect gains", p.stdout)
+
+        # plan: sizing from the measured baseline, test count remembered from the main checkout
+        p = opt(wt, "plan")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        sz, _ = json.JSONDecoder().raw_decode(p.stdout)
+        self.assertGreater(sz["cases"]["test"], 0, "test count must survive the hidden split")
+        self.assertFalse(sz["sd_measured"], "an all-zero baseline must fall back to SD 0.5")
+        self.assertAlmostEqual(sz["cost_per_case_usd"], 0.001)
+        self.assertGreater(sz["agent_runs_max"], sz["agent_runs_per_candidate"])
+        p = opt(r, "plan", "--sd", "0.4")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIn("dev cases", p.stdout)  # small dev set -> advice on how many are needed
+        sz, _ = json.JSONDecoder().raw_decode(p.stdout)
+        self.assertTrue(sz["sd_measured"])
+        self.assertLess(sz["mde_dev_paired"], sz["mde_dev_unpaired"])
 
         p = opt(wt, "failures")
         self.assertIn("no rule covering 'refund'", p.stdout)
