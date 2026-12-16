@@ -6,7 +6,7 @@
 {"id": "r06", "prompt": "Review my system prompt in prompts/support.md and tell me what to improve.", "expect": ["agent-prompting"]}
 {"id": "r07", "prompt": "The model keeps returning invalid JSON from my extraction prompt.", "expect": ["agent-prompting"]}
 {"id": "r08", "prompt": "My agent works for the first 20 turns then starts forgetting what it was doing.", "expect": ["agent-context"]}
-{"id": "r09", "prompt": "How do I add memory across sessions to my assistant?", "expect": ["agent-context"]}
+{"id": "r09", "prompt": "How do I add memory across sessions to my assistant?", "expect": ["agent-memory"]}
 {"id": "r10", "prompt": "I need the bot to answer questions from our 5,000 internal PDFs.", "expect": ["agent-rag"]}
 {"id": "r11", "prompt": "Our RAG pipeline retrieves the wrong chunks. Should I change the chunk size or the embedding model?", "expect": ["agent-rag"]}
 {"id": "r12", "prompt": "How do I know if my agent is actually good? I want to add evals.", "expect": ["agent-evals"]}
@@ -35,3 +35,6 @@
 {"id": "r35", "prompt": "Our extraction agent is at 60% field accuracy. Set up GEPA so it optimises the prompts against the eval set.", "expect": ["agent-optimisation"]}
 {"id": "r36", "prompt": "Can you let an agent improve this agent automatically on a loop overnight until it hits 85% on the dev set?", "expect": ["agent-optimisation"]}
 {"id": "r37", "prompt": "Auto-tune our RAG chunk size, reranker and top-k instead of me trying them by hand.", "expect": ["agent-optimisation", "agent-rag"]}
+{"id": "r38", "prompt": "Our support bot should remember each customer's preferences and past issues next time they chat. Mem0, Zep, or build our own?", "expect": ["agent-memory"]}
+{"id": "r39", "prompt": "Users say the assistant keeps bringing up their old address after they moved. How do we fix the memory?", "expect": ["agent-memory"]}
+{"id": "r40", "prompt": "Someone pasted a document and now the agent recommends a dodgy site in every new chat, even weeks later.", "expect": ["agent-memory", "agent-guardrails"]}
