@@ -32,3 +32,6 @@
 {"id": "n05", "prompt": "Bump langchain to the latest patch release in requirements.txt.", "expect": []}
 {"id": "n06", "prompt": "Add a --verbose flag to the CLI that runs our support agent.", "expect": []}
 {"id": "n07", "prompt": "The unit test for parse_date in tools/dates.py is failing with a timezone error. Fix it.", "expect": []}
+{"id": "r35", "prompt": "Our extraction agent is at 60% field accuracy. Set up GEPA so it optimises the prompts against the eval set.", "expect": ["agent-optimisation"]}
+{"id": "r36", "prompt": "Can you let an agent improve this agent automatically on a loop overnight until it hits 85% on the dev set?", "expect": ["agent-optimisation"]}
+{"id": "r37", "prompt": "Auto-tune our RAG chunk size, reranker and top-k instead of me trying them by hand.", "expect": ["agent-optimisation", "agent-rag"]}
