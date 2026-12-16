@@ -6,6 +6,7 @@ data in it. This tool runs your eval, keeps only measured wins and logs every ca
 
   ae_opt.py init                      write agent-engineering/optimise.json + sealed.txt
   ae_opt.py split DATA.jsonl          deterministic train/dev/test(/regression) split
+  ae_opt.py plan                      smallest gain dev can detect + what the loop will cost
   ae_opt.py worktree [--name RUN]     create the optimiser's worktree, test data removed
   ae_opt.py baseline                  (worktree) k dev runs of HEAD: baseline + noise floor
   ae_opt.py failures                  (worktree) run train, print failing cases + reasons
@@ -238,6 +239,60 @@ def run_means(rows: list[dict]) -> list[float]:
     return [mean(v) for _, v in sorted(by.items())]
 
 
+# ----------------------------------------------------------------------------- sizing
+
+Z_POWER = 1.96 + 0.84  # two-sided 95% confidence, 80% power
+
+
+def count_cases(path: Path) -> int:
+    return len(case_ids(path)) if path.is_file() else 0
+
+
+def sizing(cfg: dict, n: dict, sd: float | None = None, cost_case: float | None = None,
+           flip_rate: float = 0.15) -> dict:
+    """Minimum detectable effect (MDE) on dev, and the loop's eval budget.
+
+    Two MDEs, both at 95% confidence and 80% power. `paired`: the gate compares the same
+    cases, so only cases whose outcome flips carry signal; with a fraction f of cases
+    flipping, the SD of per-case differences is about sqrt(f) for pass/fail scores.
+    `unpaired`: baseline and candidate treated as independent samples, an upper bound.
+    With no measured SD, pass/fail scores at 50% (SD 0.5) are assumed, the worst case."""
+    if sd is not None and sd < 0.05:
+        sd = None  # all cases scoring alike says nothing about the next change's noise
+    sd_used = 0.5 if sd is None else sd
+    dev = n["dev"]
+    paired = Z_POWER * (flip_rate / dev) ** 0.5 if dev else float("nan")
+    unpaired = Z_POWER * sd_used * (2 / dev) ** 0.5 if dev else float("nan")
+    k, m = cfg["eval"]["k"], cfg["stop"]["max_candidates"]
+    screen = min(cfg["eval"]["screen_size"] or 0, dev)
+    per_candidate = 2 * screen + dev * k + n["train"]  # screen both, full dev, a failures run
+    reruns = max(1, int(cfg["stop"]["max_hours"] // cfg["eval"]["max_baseline_age_hours"]))
+    total = dev * k * (1 + reruns) + m * per_candidate + 2 * n["test"] * k
+    out = {"cases": n, "score_sd": round(sd_used, 4), "sd_measured": sd is not None,
+           "flip_rate_assumed": flip_rate,
+           "mde_dev_paired": round(paired, 4), "mde_dev_unpaired": round(unpaired, 4),
+           "dev_cases_for_5pt_paired": int(Z_POWER ** 2 * flip_rate / 0.05 ** 2) + 1,
+           "agent_runs_per_candidate": per_candidate, "agent_runs_max": total,
+           "expected_false_accepts": round(0.025 * m, 2)}
+    if cost_case is not None:
+        out["cost_per_case_usd"] = round(cost_case, 5)
+        out["cost_per_candidate_usd"] = round(per_candidate * cost_case, 2)
+        out["cost_max_usd"] = round(total * cost_case, 2)
+    return out
+
+
+def print_sizing(sz: dict) -> None:
+    print(json.dumps(sz, indent=2))
+    print(f"dev ({sz['cases']['dev']} cases) can reliably detect gains of about "
+          f"{sz['mde_dev_paired']:.1%} if ~{sz['flip_rate_assumed']:.0%} of cases flip per "
+          f"change (up to {sz['mde_dev_unpaired']:.1%} if outcomes are noisy); smaller real "
+          "gains will mostly be rejected.")
+    if sz["mde_dev_paired"] > 0.05:
+        print(f"to resolve 5-point gains you need about {sz['dev_cases_for_5pt_paired']} "
+              "dev cases.")
+    print(f"expect ~{sz['expected_false_accepts']} false accepts over max_candidates; "
+          "the sealed test in `final` is what confirms the winner.")
+
 def gate(base_path: str, cand_path: str, cfg: dict, regression_ids: Path | None) -> dict:
     g = cfg["gate"]
     argv = ["--baseline", base_path, "--candidate", cand_path,
@@ -388,6 +443,26 @@ def cmd_split(a) -> int:
     return 0
 
 
+def cmd_plan(a) -> int:
+    root = repo_root(Path.cwd())
+    cfg = load_config(root)
+    st = json.loads(state_path(root).read_text()) if state_path(root).is_file() else {}
+    n = {split: count_cases(root / cfg["data"][split]) for split in ("train", "dev", "test")}
+    if not n["test"] and st.get("counts", {}).get("test"):
+        n["test"] = st["counts"]["test"]
+    sd, cost = a.sd, a.cost_per_case
+    b = st.get("best_dev")
+    if b and Path(b["path"]).is_file():
+        rows = read_jsonl(Path(b["path"]))
+        sd = sd if sd is not None else pstdev(per_case(rows).values()) if rows else None
+        costs = [float(r["cost_usd"]) for r in rows if "cost_usd" in r]
+        cost = cost if cost is not None else (mean(costs) if costs else None)
+    if not n["dev"]:
+        raise OptError(f"{cfg['data']['dev']} not found; run `ae_opt.py split` first")
+    print_sizing(sizing(cfg, n, sd, cost, a.flip_rate))
+    return 0
+
+
 def cmd_worktree(a) -> int:
     root = repo_root(Path.cwd())
     cfg = load_config(root)
@@ -420,7 +495,8 @@ def cmd_worktree(a) -> int:
     for rel in copied:
         hashes[rel] = sha256_file(path / rel)
     st = {"run": name, "branch": branch, "main": str(root), "baseline_sha": head, "best": head,
-          "started": now().isoformat(), "candidates": 0, "hashes": hashes, "copied": copied}
+          "started": now().isoformat(), "candidates": 0, "hashes": hashes, "copied": copied,
+          "counts": {"test": count_cases(root / cfg["data"]["test"])}}
     save_state(path, st)
     # A copy outside the worktree, so `final` can detect tampering with the state.
     rec = root / "agent-engineering" / "optimisation"
@@ -461,6 +537,11 @@ def cmd_baseline(a) -> int:
                       "noise_spread": round(max(means) - min(means), 4)}, indent=2))
     if k < 3:
         print("note: k < 3 gives no usable noise floor")
+    costs = [float(r["cost_usd"]) for r in res["rows"] if "cost_usd" in r]
+    n = {"train": count_cases(root / cfg["data"]["train"]), "dev": len(per_case(res["rows"])),
+         "test": st.get("counts", {}).get("test", 0)}
+    print_sizing(sizing(cfg, n, pstdev(per_case(res["rows"]).values()),
+                        mean(costs) if costs else None))
     return 0
 
 
@@ -750,6 +831,10 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--test", type=float, default=0.2); p.add_argument("--stratify")
     p.add_argument("--regression-field"); p.add_argument("--regression-value", default="regression")
     p.add_argument("--seed", default="ae-opt"); p.add_argument("--force", action="store_true")
+    p = sub.add_parser("plan"); p.add_argument("--sd", type=float)
+    p.add_argument("--cost-per-case", type=float)
+    p.add_argument("--flip-rate", type=float, default=0.15,
+                   help="fraction of cases a typical change flips (default 0.15)")
     p = sub.add_parser("worktree"); p.add_argument("--name"); p.add_argument("--path")
     p = sub.add_parser("baseline"); p.add_argument("--k", type=int)
     sub.add_parser("try")

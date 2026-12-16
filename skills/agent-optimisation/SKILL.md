@@ -32,7 +32,10 @@ Build the evaluator and the walls first; the search is the easy part.
 4. **Four splits:** train (optimiser sees cases and feedback), dev (selection, scores
    only), sealed test (gate only), regression (must keep passing).
 5. **Baseline and noise floor:** current version, k ≥ 3 runs on dev.
-6. **Budget agreed with the user:** money or tokens, wall-clock, max candidates.
+6. **Enough dev cases to see the gain.** ~120 pass/fail cases resolve ~10-point gains,
+   not 3-point ones (`AE plan`). Too small → grow dev before looping.
+7. **Budget agreed with the user** (`AE plan` estimates runs and $): money, wall-clock,
+   max candidates.
 
 Missing one → build it first, or tell the user the loop would optimise noise.
 
@@ -82,7 +85,8 @@ Configs and evidence: `references/optimisers.md`.
 2. The project's eval command writes one JSONL row per case: `id`, `score`, `status`,
    `reason` (contract: `AE --help`). Write the feedback metric for the lever.
 3. `AE init` → edit `agent-engineering/optimise.json` (eval command, `editable`,
-   `sealed`, `hidden`, target, budget). `AE split data.jsonl` if there is one set.
+   `sealed`, `hidden`, target, budget). `AE split data.jsonl` if there is one set;
+   `AE plan` for the detectable gain and cost.
 4. `AE worktree` → the optimiser's checkout, with the test split removed.
 5. In it: `AE baseline` (k runs, noise floor), then loop: `AE failures` → one commit →
    `AE try` (walls, growth cap, screen, full dev, gate; keeps or reverts) → `AE status`
@@ -105,7 +109,7 @@ Configs and evidence: `references/optimisers.md`.
 ## Anti-patterns
 
 - Optimising against an unvalidated judge, or selecting on the test split.
-- One run per candidate on a stochastic agent.
+- One run per candidate on a stochastic agent; a dev set too small for the gain.
 - An optimiser that can write the graders or read the test set.
 - An unbounded loop with no budget or stop rule.
 - Reusing a tuned retrieval config on another corpus.
@@ -120,7 +124,7 @@ audit output.
 
 ## References
 
-- `references/optimisers.md`: each optimiser's mechanism, budget, config and evidence.
+- `references/optimisers.md`: mechanism, budget, config and evidence per optimiser.
 - `references/feedback-functions.md`: score-plus-reason metrics per component.
 - `references/loop-harness.md`: a coding agent as the optimiser; the reward-hacking record.
 - `references/practitioner-lessons.md`: label audits, per-component measurement, guards,

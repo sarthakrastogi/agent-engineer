@@ -22,6 +22,9 @@
     test set.
   - `worktree`: the optimiser's checkout with the test split removed, plus config and data
     hashes.
+  - `plan`: the smallest gain the dev set can detect (paired and unpaired), the dev size
+    a 5-point gain needs, expected false accepts, and agent runs and dollars at the
+    candidate cap. `baseline` prints the same from the measured noise and cost.
   - `baseline`: k runs and a noise floor.
   - `failures`: train failures with reasons.
   - `try`: wall check (only `editable` paths; sealed paths, config and data untouched),
