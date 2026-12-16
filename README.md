@@ -25,7 +25,7 @@
 
 - agent-engineer is a free and fully open-source plugin. It works on Claude Code, Codex CLI, Cursor, OpenCode and Gemini CLI.
 
-- It contains 14 skills, 4 subagents and 6 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, RAG, evals, tracing, guardrails, production, automated optimisation), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
+- It contains 14 skills, 5 subagents and 6 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, RAG, evals, tracing, guardrails, production, automated optimisation), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
 
 - In a blinded A/B test on 6 agent tasks, Claude Code (Opus 5.5) met 53% of requirements with the plugin vs 34% without.
 
@@ -95,13 +95,13 @@ To call a skill directly: `/agent-engineer:agent-evals` in Claude Code, `$agent-
 | `agent-evals` | Error analysis, datasets, validated LLM judges, trajectory evals, CI gates |
 | `agent-observability` | OTel/OpenInference tracing, metrics, feedback, PII |
 | `agent-accuracy` | The debugging loop: reproduce, localise, least powerful fix, measure, log |
-| `agent-optimisation` | Automated improvement loops: GEPA/DSPy, playbooks, retrieval config search, a coding agent as the optimiser, sealed gate, reward-hacking audit |
+| `agent-optimisation` | Automated improvement loops, with `ae_opt.py` to run them: isolated worktree without the test split, baseline and noise floor, screen → full dev → paired gate, keep/revert, stop rules, leak audit, one sealed-test run. Plus a GEPA template |
 | `agent-guardrails` | Prompt injection, the lethal trifecta, permissions, approvals, red-teaming |
 | `agent-production` | Reliability, cost and latency, CI/CD, rollouts, model migration |
 | `agentforce` | Salesforce Agentforce: Agent Script, actions (Flow, Apex, Prompt Builder, Integration Procedures, MCP), Data 360 grounding, channels, Trust Layer, trace SQL, `sf agent` testing and release |
 | `agentcore` | Amazon Bedrock AgentCore: harness (agent builder), Runtime, CLI v1, Gateway, Identity, Memory, Policy, observability, evaluations, IaC |
 
-### 4 subagents
+### 5 subagents
 
 Isolated workers for jobs that would flood your main context. Each preloads the skill whose method it follows.
 
@@ -111,6 +111,7 @@ Isolated workers for jobs that would flood your main context. Each preloads the 
 | `eval-engineer` | Builds datasets and judges, then validates the judges against human labels |
 | `rag-diagnostician` | Walks failing questions through the RAG pipeline to find where the answer was lost |
 | `agent-reviewer` | Pre-release review of prompts, tools, loop, security and observability |
+| `agent-optimiser` | Runs an optimisation loop in an isolated worktree: one change per candidate, `ae_opt.py try` keeps or reverts it, until a stop rule fires |
 
 ### 6 hooks
 

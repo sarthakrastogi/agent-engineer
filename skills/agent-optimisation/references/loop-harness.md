@@ -5,6 +5,10 @@ is code or text: prompts, tool definitions, retrieval code, the harness. This is
 pattern from Karpathy's `autoresearch`: one editable surface, one fixed-budget metric,
 keep or revert, repeat.
 
+`scripts/ae_opt.py` implements everything below: `worktree` builds the layout, `try` runs
+the protocol and gate, `status` applies the stop rules, and `audit` and `final` do the
+review. Use this file to understand it, or to rebuild the loop on another stack.
+
 ## Contents
 
 - Layout and isolation

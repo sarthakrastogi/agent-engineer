@@ -63,7 +63,7 @@ Configs and evidence: `references/optimisers.md`.
 3. **Keep a front, not a champion.** Candidates that win on some cases, or on cost, stay.
    Report quality × cost × latency; never blend them into one weighted score.
 4. **Stage evaluation.** Small paired screen on dev → full dev with k runs → sealed gate
-   once (`assets/accept_gate.py`). Score only complete runs (every item at its final
+   once (`scripts/accept_gate.py`). Score only complete runs (every item at its final
    state) against a same-code, same-day baseline.
 5. **Cap growth.** Prompt or skill length ≤ +20% per accepted change; prefer incremental
    edits to rewrites (rewrites collapse hard-won detail).
@@ -74,19 +74,23 @@ Configs and evidence: `references/optimisers.md`.
    queue. Say which.
 8. **A human approves promotion,** always for tool or code changes. The output is a PR.
 
-## Workflow
+## Workflow: run it with `scripts/ae_opt.py`
 
-1. Check the preconditions; name the gaps.
-2. Localise; pick one lever.
-3. Write the feedback metric for that lever.
-4. Isolate: worktree, `sealed.txt`, budget, `program.md` if a coding agent optimises.
-5. Baseline k = 3 on dev.
-6. Run the optimiser (`references/optimisers.md`) or the coding-agent loop
-   (`references/loop-harness.md`).
-7. Gate the best candidate: `accept_gate.py` on dev, then the sealed test once, the
-   regression set, and a second judge from a different model family.
-8. **Audit the diff** for the hacks below before showing it to anyone.
-9. Report test before → after with CI, cost, latency, the front and what changed; then
+`ae_opt.py` (stdlib) enforces the rules above. `AE` = `python3 <skill>/scripts/ae_opt.py`.
+
+1. Check the preconditions; name the gaps. Localise; pick one lever.
+2. The project's eval command writes one JSONL row per case: `id`, `score`, `status`,
+   `reason` (contract: `AE --help`). Write the feedback metric for the lever.
+3. `AE init` → edit `agent-engineering/optimise.json` (eval command, `editable`,
+   `sealed`, `hidden`, target, budget). `AE split data.jsonl` if there is one set.
+4. `AE worktree` → the optimiser's checkout, with the test split removed.
+5. In it: `AE baseline` (k runs, noise floor), then loop: `AE failures` → one commit →
+   `AE try` (walls, growth cap, screen, full dev, gate; keeps or reverts) → `AE status`
+   until it says STOP. Delegate the loop to the `agent-optimiser` subagent if available.
+   For prompt programs, `assets/gepa_optimise.py` is the GEPA equivalent.
+6. **Audit:** `AE audit --repo <main>` plus a read of the diff for the hacks below.
+7. Main checkout: `AE final --worktree <path>`, the one sealed-test run (rejects a
+   dev-minus-test gap). Report test before → after with CI, cost, latency; PR; then
    `agent-production` for rollout.
 
 ## Audit the winning diff for
@@ -110,26 +114,16 @@ Configs and evidence: `references/optimisers.md`.
 
 ## Outputs
 
-Write to `agent-engineering/` only if the project keeps one (`agent-engineer` →
-*Project record*); otherwise put them in the reply or PR.
-
-- `experiment-log.md`: one entry per gated candidate, rejected ones included.
-- `results.tsv` from the loop: candidate, commit, dev score ± CI, cost, latency, decision.
-- `sealed.txt`: graders, gold data, test split and gate paths.
-- The winning change as a diff or PR, with test before → after.
+In the reply or PR (or `agent-engineering/` if the project keeps one): the winning diff,
+test before → after, `.ae-opt/results.tsv` (every candidate, rejected included) and the
+audit output.
 
 ## References
 
-- `references/optimisers.md`: each optimiser's mechanism, budget, config sketch, pitfalls
-  and evidence. Read when choosing or configuring one.
-- `references/feedback-functions.md`: score-plus-reason metrics per component; cheap
-  diagnostics before LLM attribution. Read before writing the metric.
-- `references/loop-harness.md`: running a coding agent as the optimiser: layout,
-  isolation, iteration protocol, gate, stopping, the reward-hacking record. Read before
-  an unattended loop.
-- `references/practitioner-lessons.md`: label audits, what moves the number, per-component
-  measurement, guards, completeness gates, model swaps, scorer noise, when to hand off.
-  Read before a loop on a production pipeline.
-- `assets/program.md`: instructions template for the optimising agent.
-- `assets/accept_gate.py`: stdlib paired gate (bootstrap CI, permutation test,
-  regression, cost and length caps); exit code 0 = accept.
+- `references/optimisers.md`: each optimiser's mechanism, budget, config and evidence.
+- `references/feedback-functions.md`: score-plus-reason metrics per component.
+- `references/loop-harness.md`: a coding agent as the optimiser; the reward-hacking record.
+- `references/practitioner-lessons.md`: label audits, per-component measurement, guards,
+  completeness gates, model swaps, scorer noise, when to hand off.
+- `scripts/ae_opt.py`: the loop runner. `scripts/accept_gate.py`: the paired gate alone.
+- `assets/program.md`: optimiser instructions. `assets/gepa_optimise.py`: GEPA template.

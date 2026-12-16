@@ -314,6 +314,11 @@ def is_eval_command(cmd: str) -> bool:
             continue
         program = os.path.basename(tokens[0])
         named = any(EVAL_TOKEN.search(t) for t in tokens)
+        # ae_opt.py runs the project's eval itself (agent-optimisation skill).
+        opt = [i for i, t in enumerate(tokens) if os.path.basename(t) == "ae_opt.py"]
+        if opt and tokens[opt[0] + 1:opt[0] + 2] and \
+                tokens[opt[0] + 1] in ("baseline", "try", "failures", "final"):
+            return True
         if program == "sf" and tokens[1:3] == ["agent", "test"] and \
                 len(tokens) > 3 and tokens[3] in ("run", "resume"):
             return True
@@ -466,6 +471,10 @@ def on_session_start(ev: Event) -> dict:
     if p["artifacts"] is not None:
         lines.append(f"- {ARTIFACT_DIR}/: {', '.join(p['artifacts']) or 'empty'} "
                      "— read these before changing the agent.")
+    if (ev.cwd / ".ae-opt" / "state.json").is_file():
+        lines.append("- This is an ae_opt optimisation worktree: change only `editable` paths "
+                     "(.ae-opt/config.json), one change per commit, then `ae_opt.py try`. "
+                     "Never edit the eval or look for the test split (agent-optimisation).")
     gaps = []
     if not p["tracing"]:
         gaps.append("no tracing (see agent-observability)")

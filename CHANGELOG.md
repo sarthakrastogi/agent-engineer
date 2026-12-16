@@ -15,6 +15,30 @@
   audits against the source, what moves the number, per-component measurement, guards as
   changes, completeness gates and same-day controls, model swaps exposing latent bugs,
   scorer noise, and routing judgement calls to humans. Unevaluated: no A/B run yet.
+- `agent-optimisation` → `scripts/ae_opt.py`, a stdlib loop runner, so the skill can run
+  the loop as well as describe it. Its commands:
+  - `init`: writes `optimise.json` and `sealed.txt`.
+  - `split`: a deterministic, stratified split that refuses to re-split over an existing
+    test set.
+  - `worktree`: the optimiser's checkout with the test split removed, plus config and data
+    hashes.
+  - `baseline`: k runs and a noise floor.
+  - `failures`: train failures with reasons.
+  - `try`: wall check (only `editable` paths; sealed paths, config and data untouched),
+    growth cap, a dev screen, then full dev against a same-day baseline and the paired gate.
+    It keeps or reverts, tags rejects and logs `results.tsv`. Incomplete runs are never
+    scored.
+  - `status`: applies the stop rules.
+  - `audit`: finds case IDs or phrases leaked into the diff, sealed-path changes and new
+    literal comparisons.
+  - `final`: one sealed-test run from the main checkout, with a dev-minus-test gap check.
+- `accept_gate.py` moves to `scripts/`.
+- `assets/gepa_optimise.py`: a GEPA template checked against dspy 3.5. It optimises with
+  `--train`/`--dev`, and its eval mode writes ae_opt rows.
+- New `agent-optimiser` subagent: it drives `ae_opt.py` inside the worktree and never
+  touches the eval. Adapters regenerated.
+- Hook: `ae_opt.py baseline|try|failures|final` counts as running the evals; session start
+  inside an ae_opt worktree reminds the agent of the rules.
 - `agent-evals`: inherited-label audits (datasets), same-day baselines, completeness
   gating and scorer variance (comparing two versions). `agent-production` model migration:
   latent bugs a new model exposes; schema changes tested on the full set.

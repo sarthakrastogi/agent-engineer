@@ -87,5 +87,6 @@ Otherwise put decisions and eval deltas in your reply or the PR description.
 
 If subagents are available: `trace-analyst` for error analysis over many traces,
 `eval-engineer` for datasets and judges, `rag-diagnostician` for retrieval failures,
-`agent-reviewer` for a pre-release review. They can't ask the user anything, so put what
+`agent-reviewer` for a pre-release review, `agent-optimiser` to run an `ae_opt` optimisation
+loop in its worktree. They can't ask the user anything, so put what
 they need in the brief, including whether the user agreed to `agent-engineering/` files.
