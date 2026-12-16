@@ -10,8 +10,14 @@
   rules, and auditing the winning diff for reward hacking. References on optimisers,
   feedback functions and running a coding agent as the optimiser; assets `program.md`
   (instructions for the optimising agent) and `accept_gate.py` (stdlib paired gate:
-  bootstrap CI, permutation test, regression, cost and growth caps). Unevaluated: no A/B
-  run yet.
+  bootstrap CI, permutation test, regression, cost and growth caps, rejects runs with
+  incomplete items). `practitioner-lessons.md` adds lessons from a production loop: label
+  audits against the source, what moves the number, per-component measurement, guards as
+  changes, completeness gates and same-day controls, model swaps exposing latent bugs,
+  scorer noise, and routing judgement calls to humans. Unevaluated: no A/B run yet.
+- `agent-evals`: inherited-label audits (datasets), same-day baselines, completeness
+  gating and scorer variance (comparing two versions). `agent-production` model migration:
+  latent bugs a new model exposes; schema changes tested on the full set.
 - Hook: opt-in sealed guard. Paths listed in `agent-engineering/sealed.txt` (and the file
   itself) can't be edited through file tools; `AE_SEALED_GUARD=off` disables it. Shell
   writes are not covered, so isolation stays the real control. Optimisation wording

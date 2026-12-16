@@ -24,9 +24,9 @@ Build the evaluator and the walls first; the search is the easy part.
 
 1. **Failure taxonomy with counts** (`agent-evals` → error analysis). The loop improves
    modes you've named; it can't discover new ones.
-2. **Validated graders.** Code checks first; each LLM judge at TPR/TNR ≥ 0.8 on held-out
-   labels. Calibrate the judge before the agent: an uncalibrated judge gets optimised
-   faithfully.
+2. **Validated graders and audited labels.** Code checks first; each LLM judge at TPR/TNR
+   ≥ 0.8 on held-out labels. Labels copied from an earlier system's corrected output
+   inherit its conventions: adjudicate disagreements against the source first.
 3. **Graders return a reason, not only a score** (`references/feedback-functions.md`).
    Reflective optimisers learn from the text; a bare 0.73 teaches nothing.
 4. **Four splits:** train (optimiser sees cases and feedback), dev (selection, scores
@@ -63,13 +63,15 @@ Configs and evidence: `references/optimisers.md`.
 3. **Keep a front, not a champion.** Candidates that win on some cases, or on cost, stay.
    Report quality × cost × latency; never blend them into one weighted score.
 4. **Stage evaluation.** Small paired screen on dev → full dev with k runs → sealed gate
-   once (`assets/accept_gate.py`).
+   once (`assets/accept_gate.py`). Score only complete runs (every item at its final
+   state) against a same-code, same-day baseline.
 5. **Cap growth.** Prompt or skill length ≤ +20% per accepted change; prefer incremental
    edits to rewrites (rewrites collapse hard-won detail).
 6. **Version every candidate:** commit, config hash, scores, cost.
 7. **Stop** when the target is met with the CI lower bound above it; the last N candidates
-   are within noise; the budget is spent; or the dev-minus-test gap exceeds the agreed
-   threshold (overfitting). Say which.
+   are within noise; the budget is spent; the dev-minus-test gap exceeds the agreed
+   threshold (overfitting); or what's left is judgement calls, which go to a human review
+   queue. Say which.
 8. **A human approves promotion,** always for tool or code changes. The output is a PR.
 
 ## Workflow
@@ -125,6 +127,9 @@ Write to `agent-engineering/` only if the project keeps one (`agent-engineer` �
 - `references/loop-harness.md`: running a coding agent as the optimiser: layout,
   isolation, iteration protocol, gate, stopping, the reward-hacking record. Read before
   an unattended loop.
+- `references/practitioner-lessons.md`: label audits, what moves the number, per-component
+  measurement, guards, completeness gates, model swaps, scorer noise, when to hand off.
+  Read before a loop on a production pipeline.
 - `assets/program.md`: instructions template for the optimising agent.
 - `assets/accept_gate.py`: stdlib paired gate (bootstrap CI, permutation test,
   regression, cost and length caps); exit code 0 = accept.

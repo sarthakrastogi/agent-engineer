@@ -7,12 +7,17 @@
       [--baseline-artifact prompts_base/ --candidate-artifact prompts/ --max-growth 0.20]
 
 Each JSONL row is one run of one case:
-  {"id": "case-17", "score": 1.0, "cost_usd": 0.004, "latency_ms": 2100, "regression": false}
+  {"id": "case-17", "score": 1.0, "cost_usd": 0.004, "latency_ms": 2100, "regression": false,
+   "status": "complete"}
+`status` is optional; if present it must be complete/completed/ok/success, otherwise the
+run is incomplete and the gate rejects it (a failed item can leave the scorer reading a
+stale output from an earlier run).
 Several rows with the same id are repeated runs (k); they're averaged per case. Only ids
 present in both files are compared, and the gate rejects if the sets differ, because a
 candidate that silently drops cases can't be compared.
 
 Accept (exit 0) only if all of these hold:
+  - every row in both files has a complete status (or none)
   - the paired bootstrap 95% CI lower bound of mean(candidate - baseline) > --min-delta
   - no regression case that fully passed on baseline fails on candidate
   - mean cost per task grew by no more than --max-cost-increase (if costs are present)
@@ -30,6 +35,7 @@ from pathlib import Path
 from statistics import mean
 
 RESAMPLES = 10_000
+COMPLETE = {"complete", "completed", "ok", "success", "succeeded", "done"}
 
 
 def load(path: str) -> dict[str, dict]:
@@ -42,7 +48,10 @@ def load(path: str) -> dict[str, dict]:
             cid, score = str(row["id"]), float(row["score"])
         except (ValueError, KeyError, TypeError) as e:
             raise SystemExit(f"{path}:{n}: bad row ({e}); need at least id and score") from None
-        c = cases.setdefault(cid, {"scores": [], "costs": [], "lat": [], "regression": False})
+        c = cases.setdefault(cid, {"scores": [], "costs": [], "lat": [], "regression": False,
+                                   "incomplete": False})
+        if "status" in row and str(row["status"]).lower() not in COMPLETE:
+            c["incomplete"] = True
         c["scores"].append(score)
         if row.get("cost_usd") is not None:
             c["costs"].append(float(row["cost_usd"]))
@@ -106,6 +115,11 @@ def main(argv: list[str] | None = None) -> int:
     if missing or extra:
         reasons.append(f"case sets differ: {len(missing)} missing from candidate "
                        f"{missing[:5]}, {len(extra)} only in candidate {extra[:5]}")
+    for name, run in (("baseline", base), ("candidate", cand)):
+        bad = sorted(i for i, c in run.items() if c["incomplete"])
+        if bad:
+            reasons.append(f"{name} run incomplete: {len(bad)} case(s) not at final status "
+                           f"{bad[:5]}; don't score a partial run")
     ids = sorted(base.keys() & cand.keys())
     if len(ids) < 2:
         print("error: fewer than 2 shared cases", file=sys.stderr)

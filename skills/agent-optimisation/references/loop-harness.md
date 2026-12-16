@@ -68,7 +68,9 @@ was tried.
 
 - **Screen:** 20–50 dev cases, one run each, paired. This is cheap and kills most
   candidates. A new dev subset each round reduces overfitting to the screen.
-- **Full dev:** all dev cases, k ≥ 3 runs, through `accept_gate.py`:
+- **Full dev:** all dev cases, k ≥ 3 runs, through `accept_gate.py`. Re-run the baseline
+  the same day on the same code, and write each row's final `status` so a partial run is
+  rejected rather than scored:
   - the paired bootstrap CI of the delta excludes 0, or the permutation p < 0.05;
   - no regression-set case that passed now fails;
   - cost per task and prompt length grew by no more than the agreed caps.

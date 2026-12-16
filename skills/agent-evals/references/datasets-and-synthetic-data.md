@@ -101,5 +101,10 @@ Return only the message.
   result and log entry.
 - Separate **regression** (near 100%, gates) from **capability** (hard, starts low). Move
   saturated capability cases into regression.
+- **Inherited labels:** an earlier system's output corrected by reviewers carries its
+  conventions and inconsistent styles. Before optimising against it, adjudicate run-vs-label
+  disagreements against the source (different-family judge, both values blind and in
+  random order, human spot-check of a sample). Fix inconsistent labels rather than adding
+  rules to match them.
 - Every fixed production failure becomes a regression case. Refresh when a set saturates;
   re-sample after major traffic or product changes.

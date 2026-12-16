@@ -10,9 +10,13 @@ upgrade, new tool).
    prompt and model versions, fixtures, git SHA. Freeze the environment: mock or record live
    tools, freeze the retrieval index, fix "now" in time-dependent cases; judge at temperature
    0 with cached verdicts. Compare on **dev**
-   while iterating; test once at the end.
+   while iterating; test once at the end. Re-run the baseline the same day on the same
+   code; last week's run is not a control.
+   **Score only complete runs:** every case reached its final state. A failed case can
+   leave the scorer reading a stale output and reporting a plausible number.
 2. **Know the noise floor.** Run the baseline ≥ 3 times; the spread is the smallest change
-   you can claim. CI half-widths: `ci-and-online-evals.md`.
+   you can claim. An LLM scorer adds its own: re-score the same outputs twice, and
+   re-score the baseline whenever the scorer changes. CI half-widths: `ci-and-online-evals.md`.
 3. **k = 3–5 trials per case** for stochastic agents, averaged per case before
    differencing. Repeats remove within-case noise; only more cases remove between-case
    noise.
