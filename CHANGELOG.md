@@ -2,6 +2,22 @@
 
 ## 0.4.0 — unreleased
 
+- New `agent-optimisation` skill for automated improvement loops: preconditions before
+  optimising (validated graders, reasons not just scores, train/dev/sealed-test/regression
+  splits, baseline, budget), choosing the lever and optimiser (GEPA, MIPROv2, MLflow
+  `optimize_prompts`, ACE-style playbooks, retrieval config search, tool-description
+  rewriting, structure search, RL), isolating the optimiser, staged evaluation, stop
+  rules, and auditing the winning diff for reward hacking. References on optimisers,
+  feedback functions and running a coding agent as the optimiser; assets `program.md`
+  (instructions for the optimising agent) and `accept_gate.py` (stdlib paired gate:
+  bootstrap CI, permutation test, regression, cost and growth caps). Unevaluated: no A/B
+  run yet.
+- Hook: opt-in sealed guard. Paths listed in `agent-engineering/sealed.txt` (and the file
+  itself) can't be edited through file tools; `AE_SEALED_GUARD=off` disables it. Shell
+  writes are not covered, so isolation stays the real control. Optimisation wording
+  (DSPy, GEPA, "optimise the agent", "on a loop", "until accuracy reaches") hints
+  `agent-optimisation`, ahead of `agent-accuracy`.
+
 - Secret guard: OpenCode's `patch` tool sends its text as `patchText`, which the pre-write
   hook didn't scan, so a key written through `patch` got past the guard. It's scanned now.
 - New `agentforce` skill for Salesforce Agentforce agents built in the new Agentforce

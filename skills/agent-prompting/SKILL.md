@@ -86,7 +86,8 @@ and emphasis are not goals.
 - Tool schemas pasted into prompt text instead of the API `tools` field.
 - Last-turn prefill to force JSON on Claude 4.6+ (returns 400).
 - Asking for step-by-step reasoning inside tool arguments. Ask for "a short explanation".
-- Running an automated prompt optimiser before the evals are trustworthy.
+- Running an automated prompt optimiser before the evals are trustworthy
+  (`agent-optimisation` → *Preconditions*).
 - Reusing a prompt tuned for one model family on another without re-running evals.
 
 ## Outputs

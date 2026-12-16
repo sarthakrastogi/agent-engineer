@@ -25,7 +25,7 @@
 
 - agent-engineer is a free and fully open-source plugin. It works on Claude Code, Codex CLI, Cursor, OpenCode and Gemini CLI.
 
-- It contains 13 skills, 4 subagents and 5 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, RAG, evals, tracing, guardrails, production), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
+- It contains 14 skills, 4 subagents and 6 hooks. The skills carry agent-engineering knowledge (tools, prompting, context, RAG, evals, tracing, guardrails, production, automated optimisation), plus platform skills for Salesforce Agentforce and Amazon Bedrock AgentCore.
 
 - In a blinded A/B test on 6 agent tasks, Claude Code (Opus 5.5) met 53% of requirements with the plugin vs 34% without.
 
@@ -69,6 +69,7 @@ There are no special commands. Say what you'd normally say, and the router skill
 | "Our bot invents order numbers" | `agent-accuracy` | Read logs, find the missing data source, fix in code, add a regression check, measure |
 | "Add a tool that issues refunds" | `agent-guardrails` + `agent-tools` | Amount caps, ownership checks, idempotency, injection-aware design, guard tests |
 | "Make the prompt friendlier. Is it better?" | `agent-prompting` + `agent-evals` | Make the change, then run the eval or say plainly it's unevaluated |
+| "Run GEPA on it overnight until accuracy hits 90%" | `agent-optimisation` | Check the eval is fit to optimise against, isolate the optimiser from graders and test data, gate every candidate, audit the winning diff |
 | "Switch to a cheaper model" | `agent-production` | Model as config, an eval comparison as the gate, a cost estimate |
 | "Add tracing" | `agent-observability` | OTel GenAI spans per LLM and tool call, token usage, correlation IDs, PII handling |
 | "Build an agent that answers from these docs" | `agent-design` + `agent-rag` | Simplest shape that fits, citations, abstention, an eval set |
@@ -81,7 +82,7 @@ To call a skill directly: `/agent-engineer:agent-evals` in Claude Code, `$agent-
 
 ## What's inside
 
-### 13 skills
+### 14 skills
 
 | Skill | Use it for |
 |---|---|
@@ -94,6 +95,7 @@ To call a skill directly: `/agent-engineer:agent-evals` in Claude Code, `$agent-
 | `agent-evals` | Error analysis, datasets, validated LLM judges, trajectory evals, CI gates |
 | `agent-observability` | OTel/OpenInference tracing, metrics, feedback, PII |
 | `agent-accuracy` | The debugging loop: reproduce, localise, least powerful fix, measure, log |
+| `agent-optimisation` | Automated improvement loops: GEPA/DSPy, playbooks, retrieval config search, a coding agent as the optimiser, sealed gate, reward-hacking audit |
 | `agent-guardrails` | Prompt injection, the lethal trifecta, permissions, approvals, red-teaming |
 | `agent-production` | Reliability, cost and latency, CI/CD, rollouts, model migration |
 | `agentforce` | Salesforce Agentforce: Agent Script, actions (Flow, Apex, Prompt Builder, Integration Procedures, MCP), Data 360 grounding, channels, Trust Layer, trace SQL, `sf agent` testing and release |
@@ -110,13 +112,14 @@ Isolated workers for jobs that would flood your main context. Each preloads the 
 | `rag-diagnostician` | Walks failing questions through the RAG pipeline to find where the answer was lost |
 | `agent-reviewer` | Pre-release review of prompts, tools, loop, security and observability |
 
-### 5 hooks
+### 6 hooks
 
 | Hook | What it does |
 |---|---|
 | **Session-start profile** | Lists the LLM frameworks found (manifests, or imports if there's no manifest) and whether tracing and evals exist |
 | **Skill hint** | In an LLM project, names the skill a request needs ("add a refund tool" → guardrails + tools), so imperative tasks get the checks too |
 | **Secret guard** | Blocks API keys being written into source files |
+| **Sealed guard** | Opt-in: blocks edits to paths listed in `agent-engineering/sealed.txt` (graders, gold data, test splits) so an optimisation loop can't change its own measurement |
 | **Behaviour-change reminder** | Says once that a changed prompt or tool needs an eval run. Reads the lines around an edit, so a one-word prompt change counts |
 | **Eval gate** | Fires once per session, before the agent finishes, if behaviour changed and no eval command ran |
 

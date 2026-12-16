@@ -40,7 +40,7 @@ P(≥ 1 failure in k runs) at true failure rate q, `1 − (1 − q)^k`:
 - Write fixes as principles, not the failing case's specifics. Design on half the failing
   category, check on the other half.
 - Prompt optimisers refine against known failures but can't find new ones; use only on
-  solid, representative evals.
+  solid, representative evals (preconditions and gate: `agent-optimisation`).
 - Synthetic-only sets overfit to the generator; confirm on real queries.
 - Tuned against an LLM judge? Spot-check 25–50 outputs with the expert (judges favour
   length and their own style).

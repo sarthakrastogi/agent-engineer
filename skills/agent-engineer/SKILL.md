@@ -45,6 +45,7 @@ these skills onto the platform.
 | One objective failure (invented IDs, broken format) | `agent-evals` → *Minimal eval*, then `agent-accuracy` |
 | No tracing, need to see what it does | `agent-observability` → *Debug-grade tracing* |
 | Inherited eval suite | `agent-evals` → *Auditing an existing suite* |
+| Wants it improved automatically (DSPy, GEPA, "on a loop until X") | `agent-optimisation`; it checks the eval is fit to optimise against first |
 
 An existing agent without evals or tracing gets the minimum the task needs. Name the gap;
 don't block on it.

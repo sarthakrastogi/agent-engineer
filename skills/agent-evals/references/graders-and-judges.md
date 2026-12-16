@@ -22,6 +22,9 @@ Gate on binary pass/fail with a written critique. 1–5 scales have undefined ga
 the middle, and can't be validated with TPR/TNR. Express severity as several binary judges
 (`wrong_amount`, `rude_tone`). A judge may also emit a score for diagnosis only.
 
+Keep the critique in the result, not only the verdict. An automated optimiser learns from
+that text (`agent-optimisation` → `feedback-functions.md`).
+
 **Pairwise** ("which of A/B is better on X?") is more stable than absolute scoring for
 taste. Use it to compare versions, both orders, and keep the absolute gate so you don't
 ship the less bad of two failing versions.

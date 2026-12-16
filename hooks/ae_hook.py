@@ -18,6 +18,7 @@ Env switches: AE_HOOKS=off (all), AE_SECRET_GUARD=off, AE_EVAL_GATE=off, AE_DIR 
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -126,6 +127,13 @@ SKILL_HINTS = [
                    r"salesforce|\bsfdx\b|\bsf agent\b"),
     ("agentcore", r"agent ?core|bedrock[- ]agentcore|harness\.yaml|agentcore\.json|"
                   r"invoke_?(agent_?runtime|harness)|bedrock agents? classic"),
+    # Before accuracy: "accuracy is low, improve it on a loop" wants the automated loop.
+    ("agent-optimisation", r"\b(dspy|gepa|miprov?2|textgrad|autoresearch)\b|"
+                           r"(prompt|automated|automatic(ally)?|auto)[- ]?optimi[sz]|"
+                           r"optimi[sz](e|es|ing|ation|er)? (my |the |our |this )?"
+                           r"(agent|prompts?|pipeline|rag)|self[- ]improv|auto[- ]?tun|"
+                           r"improv\w* .{0,40}(on|in) a loop|until (it|we|accuracy) "
+                           r"(reach|hit|get)"),
     ("agent-accuracy", r"hallucinat|makes? (things |stuff )?up|invent|made[- ]up|wrong answers?|"
                        r"inaccura|flaky|accuracy (dropped|is)"),
     # Guardrails: the agent gains the power to act, or untrusted input reaches it.
@@ -469,7 +477,41 @@ def on_session_start(ev: Event) -> dict:
     return {"context": "\n".join(lines)}
 
 
+def sealed_globs(root: Path) -> list[str]:
+    """Globs from $AE_DIR/sealed.txt: graders, gold data and test splits an optimisation
+    loop must not edit. Opt-in: no file, no guard."""
+    text = read_text(root / ARTIFACT_DIR / "sealed.txt")
+    globs = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+    return globs + [f"{ARTIFACT_DIR}/sealed.txt"] if globs else []
+
+
+def sealed_match(root: Path, target: str, globs: list[str]) -> str | None:
+    p = Path(target)
+    try:
+        rel = (p if p.is_absolute() else root / p).resolve().relative_to(root.resolve())
+    except (ValueError, OSError):
+        return None
+    rel_s = rel.as_posix()
+    for g in globs:
+        g = g[2:] if g.startswith("./") else g
+        if fnmatch.fnmatch(rel_s, g) or rel_s.startswith(g.rstrip("/") + "/"):
+            return g
+    return None
+
+
 def on_pre_write(ev: Event) -> dict:
+    if os.environ.get("AE_SEALED_GUARD") != "off" and ev.file_paths:
+        globs = sealed_globs(ev.cwd)
+        for target in ev.file_paths:
+            g = sealed_match(ev.cwd, target, globs) if globs else None
+            if g:
+                return {"deny": f"[agent-engineer sealed-guard] {target} matches `{g}` in "
+                                f"{ARTIFACT_DIR}/sealed.txt: graders, gold data and test "
+                                "splits are frozen during optimisation so the loop can't "
+                                "improve its score by changing the measurement. Change the "
+                                "agent, not the eval. If the eval itself is wrong, stop and "
+                                "tell the user; they can edit it themselves or set "
+                                "AE_SEALED_GUARD=off."}
     if os.environ.get("AE_SECRET_GUARD") == "off" or not ev.write_text:
         return {}
     target = ev.file_paths[0] if ev.file_paths else ""
