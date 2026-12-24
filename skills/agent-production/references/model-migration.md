@@ -12,6 +12,10 @@
 - **Harness fit:** models are trained with specific harnesses; tool shapes, edit formats and
   compaction that suited the old model may not suit the new one. Keep safety guarantees
   (permissions, approvals, caps) in code so they survive unchanged.
+- **Latent bugs:** a new model can hit provider limits the old one never did (e.g.
+  schema-complexity caps that fail requests outright), or emit new enum or label values
+  in unschema'd output that a downstream filter silently drops. Check item counts at every
+  pipeline step, not only the final score; a newer model scoring lower is often this.
 - **Provider state:** thinking blocks, cache entries, response IDs don't carry across models
   or providers.
 
@@ -40,8 +44,10 @@ eval, shadow and canary take time.
 6. **Re-tune prompts:** strip old-model emphasis and over-prompting, add back only what
    evals show is needed. Re-check tool descriptions, few-shot examples, tool granularity,
    edit format, compaction.
-7. **Eval gate:** iterate on ~20 real cases, then the full suite with paired comparison vs
-   baseline, plus the attack set. Judge agent end state, not each step.
+7. **Eval gate:** iterate on ~20 real cases, but test schema and format changes on the
+   full set (one easy case proves nothing). Then run the full suite as a paired
+   comparison against a baseline re-run on the same code the same day, plus the attack
+   set. Judge agent end state, not each step.
 8. **Re-baseline cost and latency**; update budgets and alert thresholds.
 9. **Shadow, then canary** (versioning-and-rollouts.md). Watch online judges, escalation,
    refusal rate, cost per task.

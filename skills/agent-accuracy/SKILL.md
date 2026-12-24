@@ -6,7 +6,8 @@ description: >-
   least-powerful fix, measure, check regressions, log. Use when the user says "it
   hallucinates", "wrong answers", "accuracy dropped", "flaky / right only sometimes",
   "worse after the model upgrade", "should I add RAG / a bigger model / fine-tune?", or
-  wants a pass rate up. Not for building evals (agent-evals), errors/timeouts/migrations
+  wants a pass rate up. Not for automated optimiser loops (agent-optimisation), building
+  evals (agent-evals), errors/timeouts/migrations
   (agent-production), retrieval internals (agent-rag), prompt rewrites (agent-prompting)
   or tool redesign (agent-tools).
 license: MIT
@@ -59,7 +60,8 @@ the cheapest change that works.
 9. **Regression check:** full suite, cost, latency. Reproduced cases join the regression
    set.
 10. **Log and decide:** keep, revert or iterate. Next mode, or stop.
-11. **Next:** `agent-evals` for new gates; `agent-production` to roll out;
+11. **Next:** many modes left and a validated eval → `agent-optimisation` to automate
+    the loop; `agent-evals` for new gates; `agent-production` to roll out;
     `agent-observability` to watch the mode online.
 
 ## Decision rules

@@ -26,7 +26,7 @@ lowest layer that explains the failure; add a layer only on evidence.
 | Symptom | Layer | Go to |
 |---|---|---|
 | Right facts in view; wrong wording, format or tone | Prompt | `agent-prompting` |
-| Model didn't see the right facts or tools | Context | `agent-context`, `agent-rag` |
+| Model didn't see the right facts or tools | Context | `agent-context`, `agent-rag`, `agent-memory` |
 | Unsafe action, no sandbox or verification, lost state | Harness | `agent-tools`, `agent-guardrails` |
 | Runs forever, stops early, retries blindly | Loop | `agent-design`, `agent-production` |
 | Roles collide or handoffs lose work | Graph | `agent-design` (most tasks never need one) |
@@ -45,6 +45,8 @@ these skills onto the platform.
 | One objective failure (invented IDs, broken format) | `agent-evals` → *Minimal eval*, then `agent-accuracy` |
 | No tracing, need to see what it does | `agent-observability` → *Debug-grade tracing* |
 | Inherited eval suite | `agent-evals` → *Auditing an existing suite* |
+| Wants it improved automatically (DSPy, GEPA, "on a loop until X") | `agent-optimisation`; it checks the eval is fit to optimise against first |
+| Wants it to remember users or past sessions | `agent-memory`; it checks a full-history baseline first |
 
 An existing agent without evals or tracing gets the minimum the task needs. Name the gap;
 don't block on it.
@@ -86,5 +88,6 @@ Otherwise put decisions and eval deltas in your reply or the PR description.
 
 If subagents are available: `trace-analyst` for error analysis over many traces,
 `eval-engineer` for datasets and judges, `rag-diagnostician` for retrieval failures,
-`agent-reviewer` for a pre-release review. They can't ask the user anything, so put what
+`agent-reviewer` for a pre-release review, `agent-optimiser` to run an `ae_opt` optimisation
+loop in its worktree. They can't ask the user anything, so put what
 they need in the brief, including whether the user agreed to `agent-engineering/` files.

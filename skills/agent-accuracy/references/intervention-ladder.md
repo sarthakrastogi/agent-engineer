@@ -106,7 +106,7 @@ problem can lower accuracy.
 | Bigger model | Passes some of k; ambiguous instruction; confusing tool; fact missing | Rungs 1–4; stronger-model probe before switching |
 | Multi-agent | One agent with better tools or a verifier would do; subtasks not independent | Single agent + verification, or a workflow |
 | Fine-tune | Missing knowledge, or no eval to show the gain | Retrieval; build the eval |
-| Prompt optimiser | Eval small, unvalidated or unrepresentative | Fix the eval first |
+| Prompt optimiser | Eval small, unvalidated or unrepresentative | Fix the eval first; then `agent-optimisation` |
 
 ## Reliability fixes (passes some of k)
 

@@ -18,6 +18,7 @@ Env switches: AE_HOOKS=off (all), AE_SECRET_GUARD=off, AE_EVAL_GATE=off, AE_DIR 
 """
 from __future__ import annotations
 
+import fnmatch
 import json
 import os
 import re
@@ -126,6 +127,13 @@ SKILL_HINTS = [
                    r"salesforce|\bsfdx\b|\bsf agent\b"),
     ("agentcore", r"agent ?core|bedrock[- ]agentcore|harness\.yaml|agentcore\.json|"
                   r"invoke_?(agent_?runtime|harness)|bedrock agents? classic"),
+    # Before accuracy: "accuracy is low, improve it on a loop" wants the automated loop.
+    ("agent-optimisation", r"\b(dspy|gepa|miprov?2|textgrad|autoresearch)\b|"
+                           r"(prompt|automated|automatic(ally)?|auto)[- ]?optimi[sz]|"
+                           r"optimi[sz](e|es|ing|ation|er)? (my |the |our |this )?"
+                           r"(agent|prompts?|pipeline|rag)|self[- ]improv|auto[- ]?tun|"
+                           r"improv\w* .{0,40}(on|in) a loop|until (it|we|accuracy) "
+                           r"(reach|hit|get)"),
     ("agent-accuracy", r"hallucinat|makes? (things |stuff )?up|invent|made[- ]up|wrong answers?|"
                        r"inaccura|flaky|accuracy (dropped|is)"),
     # Guardrails: the agent gains the power to act, or untrusted input reaches it.
@@ -142,6 +150,14 @@ SKILL_HINTS = [
     ("agent-production", r"\bcosts?\b|cheaper|expensive|latency|\bslow\b|timeouts?|retr(y|ies)|"
                          r"rollout|deploy|model (switch|upgrade|migration)|switch .*model|"
                          r"loses? (all )?progress"),
+    # Before context: memory that outlives a session is agent-memory; in-run is context.
+    ("agent-memory", r"long[- ]term memory|persistent memory|memor(y|ies) (across|between|"
+                     r"store|layer|system|poisoning|bank)|across (sessions|conversations|"
+                     r"chats)|cross[- ]session|next (session|conversation|time)|"
+                     r"remember(s|ing)? (the |our |a |each )?(users?|customers?|preferences|"
+                     r"past|previous|earlier|what (they|the user|i))|personali[sz]|"
+                     r"\b(mem0|zep|letta|memgpt|graphiti|langmem|cognee)\b|"
+                     r"(agentcore|vertex) memory"),
     ("agent-context", r"\bmemory\b|forget|context window|compaction"),
     ("agent-rag", r"\brag\b|retriev|embedding|vector|chunk|knowledge base|our docs|"
                   r"documents|polic(y|ies)"),
@@ -306,6 +322,11 @@ def is_eval_command(cmd: str) -> bool:
             continue
         program = os.path.basename(tokens[0])
         named = any(EVAL_TOKEN.search(t) for t in tokens)
+        # ae_opt.py runs the project's eval itself (agent-optimisation skill).
+        opt = [i for i, t in enumerate(tokens) if os.path.basename(t) == "ae_opt.py"]
+        if opt and tokens[opt[0] + 1:opt[0] + 2] and \
+                tokens[opt[0] + 1] in ("baseline", "try", "failures", "final"):
+            return True
         if program == "sf" and tokens[1:3] == ["agent", "test"] and \
                 len(tokens) > 3 and tokens[3] in ("run", "resume"):
             return True
@@ -458,6 +479,10 @@ def on_session_start(ev: Event) -> dict:
     if p["artifacts"] is not None:
         lines.append(f"- {ARTIFACT_DIR}/: {', '.join(p['artifacts']) or 'empty'} "
                      "— read these before changing the agent.")
+    if (ev.cwd / ".ae-opt" / "state.json").is_file():
+        lines.append("- This is an ae_opt optimisation worktree: change only `editable` paths "
+                     "(.ae-opt/config.json), one change per commit, then `ae_opt.py try`. "
+                     "Never edit the eval or look for the test split (agent-optimisation).")
     gaps = []
     if not p["tracing"]:
         gaps.append("no tracing (see agent-observability)")
@@ -469,7 +494,41 @@ def on_session_start(ev: Event) -> dict:
     return {"context": "\n".join(lines)}
 
 
+def sealed_globs(root: Path) -> list[str]:
+    """Globs from $AE_DIR/sealed.txt: graders, gold data and test splits an optimisation
+    loop must not edit. Opt-in: no file, no guard."""
+    text = read_text(root / ARTIFACT_DIR / "sealed.txt")
+    globs = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+    return globs + [f"{ARTIFACT_DIR}/sealed.txt"] if globs else []
+
+
+def sealed_match(root: Path, target: str, globs: list[str]) -> str | None:
+    p = Path(target)
+    try:
+        rel = (p if p.is_absolute() else root / p).resolve().relative_to(root.resolve())
+    except (ValueError, OSError):
+        return None
+    rel_s = rel.as_posix()
+    for g in globs:
+        g = g[2:] if g.startswith("./") else g
+        if fnmatch.fnmatch(rel_s, g) or rel_s.startswith(g.rstrip("/") + "/"):
+            return g
+    return None
+
+
 def on_pre_write(ev: Event) -> dict:
+    if os.environ.get("AE_SEALED_GUARD") != "off" and ev.file_paths:
+        globs = sealed_globs(ev.cwd)
+        for target in ev.file_paths:
+            g = sealed_match(ev.cwd, target, globs) if globs else None
+            if g:
+                return {"deny": f"[agent-engineer sealed-guard] {target} matches `{g}` in "
+                                f"{ARTIFACT_DIR}/sealed.txt: graders, gold data and test "
+                                "splits are frozen during optimisation so the loop can't "
+                                "improve its score by changing the measurement. Change the "
+                                "agent, not the eval. If the eval itself is wrong, stop and "
+                                "tell the user; they can edit it themselves or set "
+                                "AE_SEALED_GUARD=off."}
     if os.environ.get("AE_SECRET_GUARD") == "off" or not ev.write_text:
         return {}
     target = ev.file_paths[0] if ev.file_paths else ""

@@ -3,12 +3,12 @@ name: agent-context
 description: >-
   Engineer what an agent's context window holds over long or multi-turn runs: ordering and
   token budgets, just-in-time loading, tool-result clearing and compaction, scratchpads,
-  progress files, long-term memory, subagent isolation, prompt-cache hit rate, and measuring
+  progress files, subagent isolation, prompt-cache hit rate, and measuring
   context from traces. Use when the agent forgets instructions or decisions, degrades or
-  loops as runs grow, hits context limits, has token bloat or low cache hits, needs memory
-  across sessions, or runs for hours. Not for prompt wording (agent-prompting), document
-  search (agent-rag), one tool's output size (agent-tools), or overall cost and latency
-  (agent-production).
+  loops as runs grow, hits context limits, has token bloat or low cache hits, or runs for
+  hours. Not for memory that persists across sessions or users (agent-memory), prompt
+  wording (agent-prompting), document search (agent-rag), one tool's output size
+  (agent-tools), or overall cost and latency (agent-production).
 license: MIT
 metadata:
   version: 0.4.0
@@ -71,7 +71,7 @@ grows, well before its limit; a bigger window does not fix it.
 | Agent repeats past actions or drifts | Shorten history; vary serialisation of observations. |
 | Instructions forgotten late in a run | Recite the plan (`todo.md`) at the end of context; restate format rules every 3–5 turns; enforce in code. |
 | Low cache hit rate | Find the prefix mutation: timestamp, reordered JSON, changed tools or system prompt. |
-| Memory across sessions or users | Scoped store with explicit read/write tools; stored text is untrusted input. |
+| Memory across sessions or users | `agent-memory`: scoped store, write and read paths, memory evals. |
 | Two corrections failed in a session | Clear and restart with a better brief. |
 
 ## Anti-patterns
@@ -99,8 +99,8 @@ Write these to `agent-engineering/` only if the project keeps one (see `agent-en
 
 - `references/context-budget-and-ordering.md` — layout order, always-on vs on-demand,
   two-stage selection, budgets, failure modes, trace metrics. Read first when profiling.
-- `references/memory-and-compaction.md` — clearing, compaction prompt, errors, scratchpads,
-  long-term memory. Read when history grows or memory is needed.
+- `references/memory-and-compaction.md` — clearing, compaction prompt, errors, scratchpads.
+  Read when history grows. Memory across sessions: the `agent-memory` skill.
 - `references/prompt-caching.md` — cache-friendly layout, tool masking, provider rules,
   hit-rate monitoring, cache breakers. Read when per-turn cost or latency is high.
 - `references/long-running-agents.md` — multi-window harness, state files, bounds,

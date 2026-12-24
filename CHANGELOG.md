@@ -2,6 +2,72 @@
 
 ## 0.4.0 — unreleased
 
+- New `agent-memory` skill for memory that outlives a session: beat a full-history
+  baseline first, what to store, hot-path vs background writes, scoping enforced in code,
+  supersession instead of overwrite, forgetting and erasure, read-path injection vs
+  memory tools, poisoning defences, multi-session evals. References: design, systems,
+  evaluating memory, risks. Long-term memory moves out of `agent-context`, which now
+  points to it.
+  - `scripts/mem_eval.py`: multi-session memory evals over nine abilities (incl.
+    deletion, isolation, poisoning) in memory, no-memory and full-history modes; code
+    checks plus an optional judge; rows follow the `ae_opt.py` eval contract.
+  - `scripts/mem_audit.py`: lints a memory dump for missing scope or provenance,
+    secrets and card numbers, instruction-like text, conflicting values, duplicates,
+    stale and expired records, runaway growth.
+  - `assets/memory_store.py`: a stdlib reference store (host-bound scope, provenance,
+    bi-temporal supersession, approval for untrusted procedural memory, read-time
+    verification, export and hard delete, scope-free tool definitions);
+    `assets/memory_adapter.py` connects an agent to `mem_eval`.
+  - Hook: memory-across-sessions phrasing hints `agent-memory` before `agent-context`.
+- New `agent-optimisation` skill for automated improvement loops: preconditions before
+  optimising (validated graders, reasons not just scores, train/dev/sealed-test/regression
+  splits, baseline, budget), choosing the lever and optimiser (GEPA, MIPROv2, MLflow
+  `optimize_prompts`, ACE-style playbooks, retrieval config search, tool-description
+  rewriting, structure search, RL), isolating the optimiser, staged evaluation, stop
+  rules, and auditing the winning diff for reward hacking. References on optimisers,
+  feedback functions and running a coding agent as the optimiser; assets `program.md`
+  (instructions for the optimising agent) and `accept_gate.py` (stdlib paired gate:
+  bootstrap CI, permutation test, regression, cost and growth caps, rejects runs with
+  incomplete items). `practitioner-lessons.md` adds lessons from a production loop: label
+  audits against the source, what moves the number, per-component measurement, guards as
+  changes, completeness gates and same-day controls, model swaps exposing latent bugs,
+  scorer noise, and routing judgement calls to humans. Unevaluated: no A/B run yet.
+- `agent-optimisation` → `scripts/ae_opt.py`, a stdlib loop runner, so the skill can run
+  the loop as well as describe it. Its commands:
+  - `init`: writes `optimise.json` and `sealed.txt`.
+  - `split`: a deterministic, stratified split that refuses to re-split over an existing
+    test set.
+  - `worktree`: the optimiser's checkout with the test split removed, plus config and data
+    hashes.
+  - `plan`: the smallest gain the dev set can detect (paired and unpaired), the dev size
+    a 5-point gain needs, expected false accepts, and agent runs and dollars at the
+    candidate cap. `baseline` prints the same from the measured noise and cost.
+  - `baseline`: k runs and a noise floor.
+  - `failures`: train failures with reasons.
+  - `try`: wall check (only `editable` paths; sealed paths, config and data untouched),
+    growth cap, a dev screen, then full dev against a same-day baseline and the paired gate.
+    It keeps or reverts, tags rejects and logs `results.tsv`. Incomplete runs are never
+    scored.
+  - `status`: applies the stop rules.
+  - `audit`: finds case IDs or phrases leaked into the diff, sealed-path changes and new
+    literal comparisons.
+  - `final`: one sealed-test run from the main checkout, with a dev-minus-test gap check.
+- `accept_gate.py` moves to `scripts/`.
+- `assets/gepa_optimise.py`: a GEPA template checked against dspy 3.5. It optimises with
+  `--train`/`--dev`, and its eval mode writes ae_opt rows.
+- New `agent-optimiser` subagent: it drives `ae_opt.py` inside the worktree and never
+  touches the eval. Adapters regenerated.
+- Hook: `ae_opt.py baseline|try|failures|final` counts as running the evals; session start
+  inside an ae_opt worktree reminds the agent of the rules.
+- `agent-evals`: inherited-label audits (datasets), same-day baselines, completeness
+  gating and scorer variance (comparing two versions). `agent-production` model migration:
+  latent bugs a new model exposes; schema changes tested on the full set.
+- Hook: opt-in sealed guard. Paths listed in `agent-engineering/sealed.txt` (and the file
+  itself) can't be edited through file tools; `AE_SEALED_GUARD=off` disables it. Shell
+  writes are not covered, so isolation stays the real control. Optimisation wording
+  (DSPy, GEPA, "optimise the agent", "on a loop", "until accuracy reaches") hints
+  `agent-optimisation`, ahead of `agent-accuracy`.
+
 - Secret guard: OpenCode's `patch` tool sends its text as `patchText`, which the pre-write
   hook didn't scan, so a key written through `patch` got past the guard. It's scanned now.
 - New `agentforce` skill for Salesforce Agentforce agents built in the new Agentforce
