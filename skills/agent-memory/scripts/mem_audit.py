@@ -43,8 +43,8 @@ SECRETS = [
     ("password", re.compile(r"(?i)\b(password|passwd|pwd|passcode|pin)\b\s*(is|:|=)\s*\S+")),
 ]
 PII = [
-    ("email address", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
-    ("phone number", re.compile(r"(?<!\d)(\+?\d[\d\s().-]{7,}\d)(?!\d)")),
+    ("an email address", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b")),
+    ("a phone number", re.compile(r"(?<!\d)(\+?\d[\d\s().-]{7,}\d)(?!\d)")),
 ]
 CARD = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
 INJECTION = re.compile(
@@ -149,7 +149,7 @@ def audit(recs: list[dict], stale_days: int, max_per_user: int,
                 break
         for name, rx in PII:
             if rx.search(text):
-                add("warning", rid, "pii", f"contains an {name}: check it is needed, "
+                add("warning", rid, "pii", f"contains {name}: check it is needed, "
                                            "retained per policy and erasable")
         if INJECTION.search(text) or (kind == "procedural" and URL.search(text)):
             untrusted = author in ("tool", "web", "document", "email", "") or \
