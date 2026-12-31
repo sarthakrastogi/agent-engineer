@@ -383,9 +383,9 @@ sequenceDiagram
     CC->>H: PreToolUse(Write tools.py)
     H-->>CC: allow (no API keys in the content)
     CC->>H: PostToolUse(Edit tools.py)
-    H-->>CC: "tools.py changes agent behaviour; only a real eval shows it helped"
+    H-->>CC: "tools.py changes agent behaviour#59; only a real eval shows it helped"
     CC->>H: Stop
-    H-->>CC: block once: "evals never ran against the real model; be honest about evidence"
+    H-->>CC: block once: "evals never ran against the real model#59; be honest about evidence"
     CC->>U: summary: what's tested, what isn't, residual risks
 ```
 
